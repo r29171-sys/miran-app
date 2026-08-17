@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مِران — جدول المراجعة الذكي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;900&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{
+    --ink:#1c2321;
+    --paper:#f6f2e9;
+    --paper-2:#efe8d8;
+    --line:#d8cfb8;
+    --moss:#3f5d4f;
+    --moss-deep:#26392f;
+    --clay:#b5502e;
+    --gold:#c08a2e;
+    --fade-1:#8a9b8f;
+    --danger:#a8402c;
+    --ok:#3f5d4f;
+    --card-shadow: 0 1px 0 rgba(28,35,33,0.06);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(28,35,33,0.05) 1px, transparent 0);
+    background-size: 22px 22px;
+    color:var(--ink);
+    font-family:'Tajawal', sans-serif;
+    min-height:100vh;
+    padding-bottom:80px;
+  }
+  .mono{font-family:'IBM Plex Mono', monospace;}
+  .hidden{ display:none !important; }
+
+  /* ===== Header ===== */
+  header{
+    position:relative;
+    padding:48px 24px 34px;
+    max-width:920px;
+    margin:0 auto;
+    border-bottom:2px solid var(--ink);
+  }
+  .brand-row{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:16px;
+    flex-wrap:wrap;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:14px;
+  }
+  .brand-mark{
+    width:46px;height:46px;
+    border:2px solid var(--ink);
+    border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+    position:relative;
+    flex-shrink:0;
+  }
+  .brand-mark svg{width:24px;height:24px;}
+  h1{
+    font-size:30px;
+    font-weight:900;
+    margin:0;
+    letter-spacing:-0.5px;
+  }
+  .tagline{
+    font-size:13px;
+    color:var(--fade-1);
+    margin-top:2px;
+    font-weight:500;
+  }
+  .curve-note{
+    font-size:12px;
+    color:var(--fade-1);
+    max-width:260px;
+    text-align:left;
+    direction:ltr;
+    line-height:1.5;
+  }
+  .curve-note b{color:var(--ink);}
+  .user-bar{
+    display:flex;
+    align-items:center;
+    gap:12px;
+  }
+  .user-email{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--fade-1);
+  }
+  .btn-link{
+    background:none;
+    border:none;
+    color:var(--clay);
+    font-family:'Tajawal',sans-serif;
+    font-size:13px;
+    font-weight:700;
+    cursor:pointer;
+    text-decoration:underline;
+    padding:0;
+  }
+
+  /* ===== Layout ===== */
+  main{
+    max-width:920px;
+    margin:0 auto;
+    padding:0 24px;
+  }
+
+  /* ===== Auth screen ===== */
+  .auth-wrap{
+    max-width:420px;
+    margin:60px auto;
+    padding:0 24px;
+  }
+  .auth-card{
+    background:var(--paper-2);
+    border:2px solid var(--ink);
+    border-radius:4px;
+    padding:28px;
+    box-shadow:5px 5px 0 var(--ink);
+  }
+  .auth-tabs{
+    display:flex;
+    gap:8px;
+    margin-bottom:22px;
+    border-bottom:2px solid var(--line);
+  }
+  .auth-tab{
+    flex:1;
+    text-align:center;
+    padding:10px 0;
+    font-weight:700;
+    font-size:14px;
+    cursor:pointer;
+    color:var(--fade-1);
+    border-bottom:3px solid transparent;
+    margin-bottom:-2px;
+    transition:.15s;
+  }
+  .auth-tab.active{
+    color:var(--ink);
+    border-bottom-color:var(--clay);
+  }
+  .auth-msg{
+    font-size:13px;
+    padding:10px 12px;
+    border-radius:3px;
+    margin-bottom:14px;
+    display:none;
+  }
+  .auth-msg.show{ display:block; }
+  .auth-msg.error{ background:#f8dfd9; color:var(--danger); border:1px solid var(--danger); }
+  .auth-msg.success{ background:#dfe8e1; color:var(--moss-deep); border:1px solid var(--moss); }
+  .auth-submit{ width:100%; margin-top:6px; }
+
+  /* Add subject form */
+  .composer{
+    margin-top:34px;
+    background:var(--paper-2);
+    border:2px solid var(--ink);
+    border-radius:4px;
+    padding:22px;
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+  .composer-title{
+    font-weight:700;
+    font-size:15px;
+    margin-bottom:16px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .composer-title .idx{
+    font-family:'IBM Plex Mono', monospace;
+    background:var(--ink);
+    color:var(--paper);
+    font-size:11px;
+    padding:2px 7px;
+    border-radius:3px;
+  }
+  .grid-2{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:12px;
+  }
+  .field{
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    margin-bottom:12px;
+  }
+  .field label{
+    font-size:12px;
+    font-weight:700;
+    color:var(--moss-deep);
+  }
+  input[type=text], input[type=date], input[type=email], input[type=password]{
+    font-family:'Tajawal',sans-serif;
+    font-size:15px;
+    padding:10px 12px;
+    border:1.5px solid var(--line);
+    border-radius:3px;
+    background:var(--paper);
+    color:var(--ink);
+    outline:none;
+    transition:border-color .15s;
+    width:100%;
+  }
+  input:focus{
+    border-color:var(--moss);
+  }
+  .btn{
+    font-family:'Tajawal',sans-serif;
+    font-weight:700;
+    font-size:14px;
+    padding:11px 22px;
+    border:2px solid var(--ink);
+    border-radius:3px;
+    background:var(--ink);
+    color:var(--paper);
+    cursor:pointer;
+    transition:transform .1s, box-shadow .1s;
+    box-shadow:3px 3px 0 var(--gold);
+  }
+  .btn:hover{ transform:translate(-1px,-1px); box-shadow:4px 4px 0 var(--gold); }
+  .btn:active{ transform:translate(1px,1px); box-shadow:1px 1px 0 var(--gold); }
+  .btn:disabled{ opacity:0.6; cursor:not-allowed; transform:none; }
+  .btn-secondary{
+    background:transparent;
+    color:var(--ink);
+    box-shadow:3px 3px 0 var(--line);
+  }
+  .btn-secondary:hover{ box-shadow:4px 4px 0 var(--line); }
+  .btn-danger{
+    background:transparent;
+    border-color:var(--danger);
+    color:var(--danger);
+    box-shadow:none;
+    padding:7px 12px;
+    font-size:12px;
+  }
+  .btn-danger:hover{ background:var(--danger); color:var(--paper); transform:none; }
+  .row-end{ display:flex; justify-content:flex-end; margin-top:4px; }
+
+  /* Subjects list */
+  .subjects-head{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    margin:40px 0 16px;
+  }
+  .subjects-head h2{
+    font-size:18px;
+    margin:0;
+  }
+  .count-pill{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    color:var(--fade-1);
+  }
+
+  .empty-state{
+    border:2px dashed var(--line);
+    border-radius:4px;
+    padding:44px 20px;
+    text-align:center;
+    color:var(--fade-1);
+    font-size:14px;
+  }
+
+  .subject-card{
+    border:2px solid var(--ink);
+    border-radius:4px;
+    margin-bottom:22px;
+    background:var(--paper);
+    box-shadow:var(--card-shadow);
+    overflow:hidden;
+  }
+  .subject-header{
+    background:var(--moss-deep);
+    color:var(--paper);
+    padding:14px 18px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+  }
+  .subject-name{
+    font-weight:700;
+    font-size:17px;
+  }
+  .subject-header .meta{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:#c8d3c9;
+  }
+  .lesson-row{
+    display:grid;
+    grid-template-columns: 1.4fr auto auto;
+    align-items:center;
+    gap:14px;
+    padding:16px 18px;
+    border-top:1px solid var(--line);
+  }
+  .lesson-row:first-of-type{ border-top:none; }
+  .lesson-info{
+    display:flex;
+    flex-direction:column;
+    gap:3px;
+    min-width:0;
+  }
+  .lesson-title{
+    font-weight:700;
+    font-size:15px;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  .lesson-start{
+    font-size:11px;
+    color:var(--fade-1);
+    font-family:'IBM Plex Mono', monospace;
+  }
+  .review-track{
+    display:flex;
+    gap:6px;
+    flex-wrap:wrap;
+  }
+  .rev-chip{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    padding:5px 9px;
+    border-radius:20px;
+    border:1.5px solid var(--line);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    line-height:1.3;
+    min-width:52px;
+    text-align:center;
+    cursor:pointer;
+    position:relative;
+    background:var(--paper);
+  }
+  .rev-chip .d{ font-size:9px; color:var(--fade-1); }
+  .rev-chip.done{
+    background:var(--moss);
+    border-color:var(--moss);
+    color:var(--paper);
+    text-decoration:line-through;
+    opacity:0.75;
+  }
+  .rev-chip.done .d{ color:#d8e3da; }
+  .rev-chip.today{
+    border-color:var(--clay);
+    background:#fbe9e0;
+    color:var(--clay);
+    font-weight:700;
+    animation:pulse 2s infinite;
+  }
+  .rev-chip.today .d{ color:var(--clay); }
+  .rev-chip.overdue{
+    border-color:var(--danger);
+    background:#f8dfd9;
+    color:var(--danger);
+    font-weight:700;
+  }
+  .rev-chip.overdue .d{ color:var(--danger); }
+  @keyframes pulse{
+    0%,100%{ box-shadow:0 0 0 0 rgba(181,80,46,0.3); }
+    50%{ box-shadow:0 0 0 5px rgba(181,80,46,0); }
+  }
+  .lesson-actions{
+    display:flex;
+    gap:8px;
+    align-items:center;
+  }
+
+  /* Today's focus banner */
+  .today-banner{
+    margin-top:34px;
+    border:2px solid var(--clay);
+    background:#fbe9e0;
+    border-radius:4px;
+    padding:18px 20px;
+  }
+  .today-banner h3{
+    margin:0 0 10px;
+    font-size:15px;
+    color:var(--clay);
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .today-item{
+    font-size:14px;
+    padding:6px 0;
+    display:flex;
+    justify-content:space-between;
+    border-top:1px dashed rgba(181,80,46,0.3);
+  }
+  .today-item:first-of-type{ border-top:none; }
+  .today-item .sub{ color:var(--fade-1); font-size:12px; }
+
+  .loading-note{
+    text-align:center;
+    color:var(--fade-1);
+    font-size:13px;
+    padding:40px 0;
+  }
+
+  footer{
+    max-width:920px;
+    margin:60px auto 0;
+    padding:20px 24px;
+    text-align:center;
+    color:var(--fade-1);
+    font-size:12px;
+  }
+
+  @media (max-width:640px){
+    .grid-2{ grid-template-columns:1fr; }
+    .lesson-row{ grid-template-columns:1fr; }
+    .lesson-actions{ justify-content:flex-end; }
+    .brand-row{ flex-direction:column; }
+    .curve-note{ text-align:right; direction:rtl; max-width:100%; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== AUTH SCREEN ===== -->
+<div id="authScreen" class="auth-wrap">
+  <div style="text-align:center; margin-bottom:26px;">
+    <div class="brand-mark" style="margin:0 auto 12px;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#1c2321" stroke-width="2">
+        <path d="M4 19c4-8 8-8 16-14" stroke-linecap="round"/>
+        <circle cx="4" cy="19" r="1.4" fill="#1c2321"/>
+        <circle cx="9" cy="13.2" r="1.4" fill="#1c2321"/>
+        <circle cx="14" cy="9.4" r="1.4" fill="#1c2321"/>
+        <circle cx="20" cy="5" r="1.4" fill="#1c2321"/>
+      </svg>
+    </div>
+    <h1>مِران</h1>
+    <div class="tagline">جدول مراجعة تلقائي بتقنية التكرار المتباعد</div>
+  </div>
+
+  <div class="auth-card">
+    <div class="auth-tabs">
+      <div class="auth-tab active" id="tabLogin">تسجيل الدخول</div>
+      <div class="auth-tab" id="tabSignup">إنشاء حساب</div>
+    </div>
+
+    <div class="auth-msg" id="authMsg"></div>
+
+    <div class="field">
+      <label for="authEmail">البريد الإلكتروني</label>
+      <input type="email" id="authEmail" placeholder="example@email.com" autocomplete="email">
+    </div>
+    <div class="field">
+      <label for="authPassword">كلمة المرور</label>
+      <input type="password" id="authPassword" placeholder="6 أحرف على الأقل" autocomplete="current-password">
+    </div>
+
+    <button class="btn auth-submit" id="authSubmitBtn">تسجيل الدخول</button>
+  </div>
+</div>
+
+<!-- ===== APP SCREEN ===== -->
+<div id="appScreen" class="hidden">
+  <header>
+    <div class="brand-row">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="2">
+            <path d="M4 19c4-8 8-8 16-14" stroke-linecap="round"/>
+            <circle cx="4" cy="19" r="1.4" fill="var(--ink)"/>
+            <circle cx="9" cy="13.2" r="1.4" fill="var(--ink)"/>
+            <circle cx="14" cy="9.4" r="1.4" fill="var(--ink)"/>
+            <circle cx="20" cy="5" r="1.4" fill="var(--ink)"/>
+          </svg>
+        </div>
+        <div>
+          <h1>مِران</h1>
+          <div class="tagline">جدول مراجعة تلقائي بتقنية التكرار المتباعد</div>
+        </div>
+      </div>
+      <div class="user-bar">
+        <span class="user-email mono" id="userEmail"></span>
+        <button class="btn-link" id="logoutBtn">تسجيل الخروج</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+
+    <div class="composer">
+      <div class="composer-title"><span class="idx">جديد</span> إضافة مادة أو درس</div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="subjectInput">المادة</label>
+          <input type="text" id="subjectInput" placeholder="مثال: الكيمياء العضوية">
+        </div>
+        <div class="field">
+          <label for="lessonInput">الفصل / عنوان الدرس</label>
+          <input type="text" id="lessonInput" placeholder="مثال: الفصل الثالث - الألكانات">
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="dateInput">تاريخ بدء الدراسة</label>
+          <input type="date" id="dateInput">
+        </div>
+        <div></div>
+      </div>
+      <div class="row-end">
+        <button class="btn" id="addBtn">أضف الدرس + احسب جدول المراجعة</button>
+      </div>
+    </div>
+
+    <div id="todayBanner"></div>
+
+    <div class="subjects-head">
+      <h2>موادّك ودروسك</h2>
+      <div class="count-pill mono" id="countPill">0 مادة</div>
+    </div>
+
+    <div id="subjectsContainer"><div class="loading-note">جارِ تحميل بياناتك...</div></div>
+
+  </main>
+
+  <footer>بياناتك محفوظة بأمان في حسابك، ويمكنك الدخول إليها من أي جهاز.</footer>
+</div>
+
+<script>
+// ====== إعدادات الاتصال بـ Supabase ======
+const SUPABASE_URL = 'https://mcwrqssurmrzxjfsvesp.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_GEKGWZUt4l26LAvr4dfH5w_KmWzy76j';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+const INTERVALS = [1, 3, 7, 14, 30, 60, 90]; // فترات التكرار المتباعد بالأيام
+
+let currentUser = null;
+let lessonsData = []; // كل الدروس القادمة من قاعدة البيانات
+
+// ====================== أدوات مساعدة للتاريخ ======================
+function todayISO(){
+  const d = new Date();
+  d.setHours(0,0,0,0);
+  return d.toISOString().slice(0,10);
+}
+function addDays(dateStr, days){
+  const d = new Date(dateStr + 'T00:00:00');
+  d.setDate(d.getDate() + days);
+  return d.toISOString().slice(0,10);
+}
+function formatDate(iso){
+  const d = new Date(iso + 'T00:00:00');
+  const months = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  return `${d.getDate()} ${months[d.getMonth()]}`;
+}
+function buildReviewSchedule(startDate){
+  return INTERVALS.map(days => ({ date: addDays(startDate, days), done: false }));
+}
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ====================== شاشة تسجيل الدخول ======================
+const authScreen = document.getElementById('authScreen');
+const appScreen = document.getElementById('appScreen');
+const authMsg = document.getElementById('authMsg');
+const tabLogin = document.getElementById('tabLogin');
+const tabSignup = document.getElementById('tabSignup');
+const authSubmitBtn = document.getElementById('authSubmitBtn');
+
+let authMode = 'login'; // or 'signup'
+
+tabLogin.addEventListener('click', () => setAuthMode('login'));
+tabSignup.addEventListener('click', () => setAuthMode('signup'));
+
+function setAuthMode(mode){
+  authMode = mode;
+  tabLogin.classList.toggle('active', mode === 'login');
+  tabSignup.classList.toggle('active', mode === 'signup');
+  authSubmitBtn.textContent = mode === 'login' ? 'تسجيل الدخول' : 'إنشاء الحساب';
+  hideAuthMsg();
+}
+
+function showAuthMsg(text, type){
+  authMsg.textContent = text;
+  authMsg.className = 'auth-msg show ' + type;
+}
+function hideAuthMsg(){
+  authMsg.className = 'auth-msg';
+}
+
+authSubmitBtn.addEventListener('click', async () => {
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+
+  if(!email || !password){
+    showAuthMsg('من فضلك أدخل البريد الإلكتروني وكلمة المرور', 'error');
+    return;
+  }
+  if(password.length < 6){
+    showAuthMsg('كلمة المرور يجب أن تكون 6 أحرف على الأقل', 'error');
+    return;
+  }
+
+  authSubmitBtn.disabled = true;
+  authSubmitBtn.textContent = 'جارِ التحقق...';
+
+  try{
+    if(authMode === 'login'){
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if(error) throw error;
+    } else {
+      const { data, error } = await sb.auth.signUp({ email, password });
+      if(error) throw error;
+      if(data.user && !data.session){
+        showAuthMsg('تم إنشاء الحساب! تحقق من بريدك لتأكيد التسجيل قبل الدخول.', 'success');
+        authSubmitBtn.disabled = false;
+        authSubmitBtn.textContent = 'إنشاء الحساب';
+        return;
+      }
+    }
+  }catch(err){
+    showAuthMsg(translateError(err.message), 'error');
+    authSubmitBtn.disabled = false;
+    authSubmitBtn.textContent = authMode === 'login' ? 'تسجيل الدخول' : 'إنشاء الحساب';
+  }
+});
+
+function translateError(msg){
+  if(msg.includes('Invalid login credentials')) return 'البريد الإلكتروني أو كلمة المرور غير صحيحة';
+  if(msg.includes('already registered')) return 'هذا البريد مسجل مسبقًا، جرب تسجيل الدخول';
+  if(msg.includes('Password should be')) return 'كلمة المرور قصيرة جدًا';
+  return msg;
+}
+
+document.getElementById('logoutBtn').addEventListener('click', async () => {
+  await sb.auth.signOut();
+});
+
+// ====================== مراقبة حالة تسجيل الدخول ======================
+sb.auth.onAuthStateChange((event, session) => {
+  if(session && session.user){
+    currentUser = session.user;
+    authScreen.classList.add('hidden');
+    appScreen.classList.remove('hidden');
+    document.getElementById('userEmail').textContent = currentUser.email;
+    loadLessons();
+  } else {
+    currentUser = null;
+    appScreen.classList.add('hidden');
+    authScreen.classList.remove('hidden');
+  }
+});
+
+// ====================== تحميل الدروس من قاعدة البيانات ======================
+async function loadLessons(){
+  const { data, error } = await sb
+    .from('lessons')
+    .select('*')
+    .order('created_at', { ascending: true });
+
+  if(error){
+    document.getElementById('subjectsContainer').innerHTML =
+      `<div class="empty-state">حدث خطأ في تحميل البيانات: ${escapeHtml(error.message)}</div>`;
+    return;
+  }
+  lessonsData = data;
+  render();
+}
+
+// ====================== إضافة درس جديد ======================
+document.getElementById('dateInput').value = todayISO();
+
+document.getElementById('addBtn').addEventListener('click', async () => {
+  const subject = document.getElementById('subjectInput').value.trim();
+  const lesson = document.getElementById('lessonInput').value.trim();
+  const start = document.getElementById('dateInput').value;
+  const addBtn = document.getElementById('addBtn');
+
+  if(!subject || !lesson || !start){
+    flashInvalid();
+    return;
+  }
+
+  addBtn.disabled = true;
+  addBtn.textContent = 'جارِ الحفظ...';
+
+  const { error } = await sb.from('lessons').insert({
+    user_id: currentUser.id,
+    subject,
+    lesson,
+    start_date: start,
+    reviews: buildReviewSchedule(start)
+  });
+
+  addBtn.disabled = false;
+  addBtn.textContent = 'أضف الدرس + احسب جدول المراجعة';
+
+  if(error){
+    alert('حدث خطأ أثناء الحفظ: ' + error.message);
+    return;
+  }
+
+  document.getElementById('subjectInput').value = '';
+  document.getElementById('lessonInput').value = '';
+  loadLessons();
+});
+
+function flashInvalid(){
+  const c = document.querySelector('.composer');
+  c.style.borderColor = 'var(--danger)';
+  setTimeout(() => { c.style.borderColor = 'var(--ink)'; }, 500);
+}
+
+// ====================== تعليم مراجعة كمنجزة ======================
+async function toggleReview(lessonId, reviewIdx){
+  const lesson = lessonsData.find(l => l.id === lessonId);
+  const newReviews = JSON.parse(JSON.stringify(lesson.reviews));
+  newReviews[reviewIdx].done = !newReviews[reviewIdx].done;
+
+  const { error } = await sb
+    .from('lessons')
+    .update({ reviews: newReviews })
+    .eq('id', lessonId);
+
+  if(error){
+    alert('حدث خطأ: ' + error.message);
+    return;
+  }
+  loadLessons();
+}
+
+// ====================== حذف درس ======================
+async function deleteLesson(lessonId){
+  if(!confirm('هل تريد حذف هذا الدرس نهائيًا؟')) return;
+  const { error } = await sb.from('lessons').delete().eq('id', lessonId);
+  if(error){
+    alert('حدث خطأ: ' + error.message);
+    return;
+  }
+  loadLessons();
+}
+
+function chipStatus(review){
+  if(review.done) return 'done';
+  if(review.date === todayISO()) return 'today';
+  if(review.date < todayISO()) return 'overdue';
+  return '';
+}
+
+// ====================== العرض الرئيسي ======================
+function render(){
+  const container = document.getElementById('subjectsContainer');
+
+  // تجميع الدروس حسب المادة
+  const bySubject = {};
+  lessonsData.forEach(l => {
+    if(!bySubject[l.subject]) bySubject[l.subject] = [];
+    bySubject[l.subject].push(l);
+  });
+  const subjects = Object.keys(bySubject);
+
+  document.getElementById('countPill').textContent = subjects.length + ' مادة';
+
+  // بانر مراجعات اليوم
+  const todayItems = [];
+  lessonsData.forEach(lesson => {
+    lesson.reviews.forEach((r, idx) => {
+      if(!r.done && r.date <= todayISO()){
+        todayItems.push({subject: lesson.subject, lesson: lesson.lesson, date: r.date, overdue: r.date < todayISO()});
+      }
+    });
+  });
+  const banner = document.getElementById('todayBanner');
+  if(todayItems.length){
+    todayItems.sort((a,b) => a.date.localeCompare(b.date));
+    banner.innerHTML = `
+      <div class="today-banner">
+        <h3>📌 مراجعات اليوم والمتأخرة (${todayItems.length})</h3>
+        ${todayItems.map(it => `
+          <div class="today-item">
+            <span><b>${escapeHtml(it.lesson)}</b> <span class="sub">— ${escapeHtml(it.subject)}</span></span>
+            <span class="mono sub">${it.overdue ? 'متأخر · ' : ''}${formatDate(it.date)}</span>
+          </div>
+        `).join('')}
+      </div>`;
+  } else {
+    banner.innerHTML = '';
+  }
+
+  if(subjects.length === 0){
+    container.innerHTML = `<div class="empty-state">لا توجد مواد بعد. أضف أول درس من الأعلى وسيُبنى جدول المراجعة تلقائيًا.</div>`;
+    return;
+  }
+
+  container.innerHTML = subjects.map(subject => {
+    const lessons = bySubject[subject];
+    return `
+      <div class="subject-card">
+        <div class="subject-header">
+          <div class="subject-name">${escapeHtml(subject)}</div>
+          <div class="meta">${lessons.length} درس</div>
+        </div>
+        ${lessons.map(lesson => `
+          <div class="lesson-row">
+            <div class="lesson-info">
+              <div class="lesson-title">${escapeHtml(lesson.lesson)}</div>
+              <div class="lesson-start">بدأ: ${formatDate(lesson.start_date)}</div>
+            </div>
+            <div class="review-track">
+              ${lesson.reviews.map((r, idx) => `
+                <div class="rev-chip ${chipStatus(r)}" onclick="toggleReview('${lesson.id}',${idx})" title="اضغط لتعليم الإنجاز">
+                  <div>${formatDate(r.date)}</div>
+                  <div class="d">${r.done ? '✓ تمت' : 'يوم ' + INTERVALS[idx]}</div>
+                </div>
+              `).join('')}
+            </div>
+            <div class="lesson-actions">
+              <button class="btn btn-danger" onclick="deleteLesson('${lesson.id}')">حذف</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }).join('');
+}
+</script>
+
+</body>
+</html>
